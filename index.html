@@ -586,10 +586,12 @@ var TravelCalc = (function () {
     for (var i = 0; i < rows.length; i++) {
       var amt = rows[i].querySelector('.amt');
       var cur = rows[i].querySelector('.cur');
+      var krwValue = TravelCalc.krw(amt.value, cur.value, rates());
       items.push({
         key: amt.getAttribute('data-key'),
         label: rows[i].getAttribute('data-label'),
-        value: TravelCalc.krw(amt.value, cur.value, rates())
+        value: krwValue,
+        krw: krwValue
       });
     }
     return items;
