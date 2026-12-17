@@ -3,8 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>가족여행 경비 계산기 — 총비용 · 숙소 총액 비교 · 마일리지 1점 가치</title>
-<meta name="description" content="가족여행 총비용, 숙소 세금·수수료 포함 총액 비교, 마일리지 1점 가치를 브라우저 안에서만 계산하는 무료 도구입니다. 입력값은 전송·저장되지 않습니다.">
+<title>가족여행 경비 계산기 | 총비용·숙소 총액·마일리지 1마일 가치</title>
+<meta name="description" content="가족여행 총비용, 숙소 세금·수수료 포함 총액 비교, 마일리지 1마일 가치를 브라우저 안에서만 계산하는 무료 도구입니다. 입력값은 전송·저장되지 않습니다.">
+<link rel="canonical" href="https://himario1160-maker.github.io/travel-cost-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="가족여행 경비 계산기 | 총비용·숙소 총액·마일리지 1마일 가치">
+<meta property="og:description" content="가족여행 총비용, 숙소 세금·수수료 포함 총액 비교, 마일리지 1마일 가치를 브라우저 안에서만 계산하는 무료 도구입니다. 입력값은 전송·저장되지 않습니다.">
+<meta property="og:url" content="https://himario1160-maker.github.io/travel-cost-calculator/">
 <style>
   :root{
     --navy:#0E1424; --navy-soft:#1b2438; --amber:#FFB020;
@@ -118,15 +123,15 @@
 <div class="wrap">
 
   <header class="hero">
-    <div class="brand">여행 경비 계산기 <span class="tag">프로토타입 v0.3.1</span></div>
-    <h1>가족여행 총비용 · 숙소 총액 비교 · 마일리지 1점 가치</h1>
+    <div class="brand">여행 경비 계산기 <span class="tag">프로토타입 v0.3.2</span></div>
+    <h1>가족여행 총비용 · 숙소 총액 비교 · 마일리지 1마일 가치</h1>
     <p>모든 계산은 <strong>이 브라우저 안에서만</strong> 이루어집니다. 입력한 값은 서버로 보내지 않고, 어디에도 저장하지 않습니다.</p>
   </header>
 
   <nav class="tabs" role="tablist" aria-label="계산기 선택">
     <button type="button" class="tab is-active" role="tab" id="tab-cost" data-tab="cost" aria-selected="true" aria-controls="panel-cost">1. 가족여행 총비용</button>
     <button type="button" class="tab" role="tab" id="tab-stay" data-tab="stay" aria-selected="false" aria-controls="panel-stay">2. 숙소 총액 비교</button>
-    <button type="button" class="tab" role="tab" id="tab-mile" data-tab="mile" aria-selected="false" aria-controls="panel-mile">3. 마일리지 1점 가치</button>
+    <button type="button" class="tab" role="tab" id="tab-mile" data-tab="mile" aria-selected="false" aria-controls="panel-mile">3. 마일리지 1마일 가치</button>
   </nav>
 
   <!-- ================= 1. 총비용 ================= -->
@@ -344,7 +349,7 @@
   <!-- ================= 3. 마일리지 ================= -->
   <section class="panel" id="panel-mile" role="tabpanel" aria-labelledby="tab-mile" hidden>
     <div class="card">
-      <h2><span class="num">01</span> 마일리지 1점 가치</h2>
+      <h2><span class="num">01</span> 마일리지 1마일 가치</h2>
       <p class="hint">마일리지로 낼 때 실제로 아끼는 금액은 ‘현금가 전액’이 아니라 <strong>현금가 − 현금 부담금</strong>입니다. 유류할증료·세금·수수료는 마일리지로 내도 현금으로 나가기 때문입니다.</p>
       <div class="formula">(현금가 − 현금 부담금) ÷ 필요 마일리지 = 1마일 가치(원)</div>
       <div class="grid">
@@ -365,7 +370,7 @@
           <input type="number" id="m-bench" value="10" min="0" step="0.5" inputmode="decimal">
         </div>
       </div>
-      <p class="note">예시: (현금가 420,000 − 현금 부담금 85,000) ÷ 40,000마일 = 8.375원/점.</p>
+      <p class="note">예시: (현금가 420,000 − 현금 부담금 85,000) ÷ 40,000마일 = 8.375원/마일.</p>
     </div>
 
     <div class="card">
