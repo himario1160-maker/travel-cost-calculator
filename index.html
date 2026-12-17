@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>가족여행 경비 계산기 — 총비용 · 숙소 총액 비교 · 마일리지 1점 가치</title>
+<meta name="description" content="가족여행 총비용, 숙소 세금·수수료 포함 총액 비교, 마일리지 1점 가치를 브라우저 안에서만 계산하는 무료 도구입니다. 입력값은 전송·저장되지 않습니다.">
+<style>
+  :root{
+    --navy:#0E1424; --navy-soft:#1b2438; --amber:#FFB020;
+    --cream:#F7F3EB; --bg:#f4f2ec; --card:#ffffff;
+    --ink:#182031; --muted:#6b7280; --line:#e3ded3;
+    --ok:#15704a; --warn:#b4451f; --ok-bg:#e9f5ee; --warn-bg:#fdefe9;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink); line-height:1.55;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+    -webkit-text-size-adjust:100%;
+    font-variant-numeric:tabular-nums;
+  }
+  .wrap{max-width:980px;margin:0 auto;padding:18px 14px 56px}
+  .hero{background:var(--navy);color:#fff;border-radius:16px;padding:22px 20px 20px}
+  .brand{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;letter-spacing:.04em;color:#c9d2e6}
+  .tag{background:var(--amber);color:#241a00;font-weight:700;font-size:11px;padding:2px 7px;border-radius:999px;letter-spacing:0}
+  .hero h1{margin:10px 0 8px;font-size:clamp(20px,4.4vw,27px);line-height:1.3;font-weight:800}
+  .hero p{margin:0;color:#cfd6e6;font-size:14px}
+  .hero strong{color:var(--amber)}
+  .tabs{display:flex;gap:6px;margin:16px 0 14px;overflow-x:auto;padding-bottom:2px}
+  .tab{
+    flex:0 0 auto;appearance:none;border:1px solid var(--line);background:#fff;color:var(--ink);
+    font:inherit;font-size:14px;font-weight:600;padding:10px 14px;border-radius:10px;cursor:pointer;
+  }
+  .tab.is-active{background:var(--navy);border-color:var(--navy);color:#fff}
+  .tab:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+  .panel{display:block}
+  .panel[hidden]{display:none}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 14px}
+  .card h2{margin:0 0 4px;font-size:15px;letter-spacing:.01em}
+  .card h2 .num{color:var(--amber);-webkit-text-stroke:.4px #8a5c00}
+  .hint{margin:0 0 14px;color:var(--muted);font-size:12.5px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  label.f{display:block;font-size:12.5px;color:var(--muted);margin-bottom:5px}
+  input[type=number],input[type=text],input[type=date],select{
+    width:100%;font:inherit;font-size:15px;padding:9px 10px;border:1px solid var(--line);
+    border-radius:9px;background:#fdfdfb;color:var(--ink);
+  }
+  input[type=date]{font-size:14px}
+  input:focus,select:focus{outline:2px solid var(--navy);outline-offset:1px;border-color:var(--navy)}
+  .row{display:grid;grid-template-columns:minmax(120px,1.35fr) 88px minmax(110px,1fr) 118px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--line)}
+  .row:last-child{border-bottom:0}
+  .row .rl{font-size:14px}
+  .row .krw{text-align:right;font-size:13.5px;color:var(--muted)}
+  .row .amt{text-align:right}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:4px}
+  .stat{background:#faf8f3;border:1px solid var(--line);border-radius:11px;padding:11px 12px}
+  .stat span{display:block;font-size:12px;color:var(--muted)}
+  .stat strong{display:block;font-size:19px;font-weight:800;margin-top:2px}
+  .stat.big{background:var(--navy);border-color:var(--navy);color:#fff}
+  .stat.big span{color:#b9c3d8}
+  .stat.big strong{color:var(--amber)}
+  .bars{list-style:none;margin:14px 0 0;padding:0}
+  .bars li{display:grid;grid-template-columns:minmax(90px,1fr) 104px;gap:6px 10px;align-items:center;margin-bottom:9px;font-size:13px}
+  .bars .bv{text-align:right;color:var(--muted)}
+  .bars .bar{grid-column:1/-1;height:7px;background:#eee9dd;border-radius:99px;overflow:hidden}
+  .bars .bar i{display:block;height:100%;background:var(--amber);border-radius:99px}
+  .stay-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(232px,1fr));gap:12px}
+  .stay{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fcfbf8}
+  .stay .head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:9px}
+  .stay .hd{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.04em}
+  .badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:#eee9dd;color:#5f5a4c;white-space:nowrap}
+  .badge.best{background:var(--ok-bg);color:var(--ok)}
+  .badge.warn{background:var(--warn-bg);color:var(--warn)}
+  .stay .mini{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .stay .mini .wide{grid-column:1/-1}
+  .stay .out{margin-top:10px;padding-top:9px;border-top:1px dashed var(--line);font-size:13px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .stay .out strong{font-size:16px}
+  .stay .avg{font-size:12px;color:var(--muted);margin-top:2px;text-align:right}
+  .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table{border-collapse:collapse;width:100%;font-size:13px;min-width:610px}
+  th,td{padding:8px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  th{text-align:right;font-size:12px;color:var(--muted);font-weight:600;background:#faf8f3}
+  th:first-child,td:first-child{text-align:left;white-space:normal;min-width:120px}
+  tr.top td{background:#fffdf3;font-weight:700}
+  tr.trap td{background:#fff4ea}
+  tr.trap td:nth-child(6){color:var(--warn);font-weight:700}
+  .formula{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;background:#f3f1ea;border-radius:8px;padding:9px 11px;margin:8px 0 14px;color:#3b4252;overflow-x:auto}
+  .note{font-size:12px;color:var(--muted);margin:12px 0 0}
+  button.act{font:inherit;font-size:13.5px;font-weight:700;border:0;border-radius:10px;padding:11px 14px;background:var(--navy);color:#fff;cursor:pointer}
+  button.act.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  button.act:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+  .status{font-size:12.5px;color:var(--ok);margin:8px 0 0;min-height:18px}
+  .verdict{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;margin:6px 0 0}
+  .verdict .v{font-size:28px;font-weight:800;letter-spacing:-.01em}
+  footer{border-top:1px solid var(--line);margin-top:22px;padding-top:14px;color:var(--muted);font-size:12px}
+  footer ul{margin:8px 0 0;padding-left:18px}
+  footer li{margin-bottom:4px}
+  @media (max-width:620px){
+    .tab{font-size:12.5px;padding:9px 10px}
+    .row{grid-template-columns:78px 1fr}
+    .row .rl{grid-column:1/-1;grid-row:1;margin-bottom:1px}
+    .row .cur{grid-column:1;grid-row:2}
+    .row .amt{grid-column:2;grid-row:2}
+    .row .krw{grid-column:1/-1;grid-row:3;text-align:right;padding-right:2px}
+    .stay .mini{grid-template-columns:1fr 1fr}
+  }
+  @media print{
+    body{background:#fff}
+    .tabs,.actions{display:none}
+    .panel[hidden]{display:block}
+    .card{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="brand">여행 경비 계산기 <span class="tag">프로토타입 v0.3.1</span></div>
+    <h1>가족여행 총비용 · 숙소 총액 비교 · 마일리지 1점 가치</h1>
+    <p>모든 계산은 <strong>이 브라우저 안에서만</strong> 이루어집니다. 입력한 값은 서버로 보내지 않고, 어디에도 저장하지 않습니다.</p>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="계산기 선택">
+    <button type="button" class="tab is-active" role="tab" id="tab-cost" data-tab="cost" aria-selected="true" aria-controls="panel-cost">1. 가족여행 총비용</button>
+    <button type="button" class="tab" role="tab" id="tab-stay" data-tab="stay" aria-selected="false" aria-controls="panel-stay">2. 숙소 총액 비교</button>
+    <button type="button" class="tab" role="tab" id="tab-mile" data-tab="mile" aria-selected="false" aria-controls="panel-mile">3. 마일리지 1점 가치</button>
+  </nav>
+
+  <!-- ================= 1. 총비용 ================= -->
+  <section class="panel" id="panel-cost" role="tabpanel" aria-labelledby="tab-cost">
+    <div class="card">
+      <h2><span class="num">01</span> 기본 설정</h2>
+      <p class="hint">인원과 예비비 비율, 참고 환율을 먼저 넣으세요. 아래 금액은 통화를 고르면 원화로 환산됩니다.</p>
+      <div class="grid">
+        <div>
+          <label class="f" for="people">인원 (명)</label>
+          <input type="number" id="people" value="4" min="1" max="20" step="1" inputmode="numeric">
+        </div>
+        <div>
+          <label class="f" for="buffer">예비비 (%)</label>
+          <input type="number" id="buffer" value="10" min="0" max="50" step="1" inputmode="numeric">
+        </div>
+        <div>
+          <label class="f" for="rateUSD">환율 1 USD (원)</label>
+          <input type="number" id="rateUSD" value="1350" min="0" step="1" inputmode="numeric">
+        </div>
+        <div>
+          <label class="f" for="rateTHB">환율 1 THB (원)</label>
+          <input type="number" id="rateTHB" value="38" min="0" step="0.1" inputmode="decimal">
+        </div>
+        <div>
+          <label class="f" for="rateJPY">환율 100 JPY (원)</label>
+          <input type="number" id="rateJPY" value="900" min="0" step="1" inputmode="numeric">
+        </div>
+        <div>
+          <label class="f" for="rateEUR">환율 1 EUR (원)</label>
+          <input type="number" id="rateEUR" value="1560" min="0" step="1" inputmode="numeric">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">02</span> 항목별 비용 (전체 인원 합계)</h2>
+      <p class="hint">1인 금액이 아니라 <strong>가족 전체 합계</strong>를 넣는 칸입니다. 항공은 4인 발권 합계에 유류할증료·세금까지 더해 한 칸에 넣으세요. 항목은 <strong>항공 · 숙소 · 식비 · 현지교통 · 액티비티 · 쇼핑·기타</strong> 6개로, 아래 예시 금액은 4인 가족 · 숙소 4박 기준 예시입니다.</p>
+      <div id="costRows">
+        <div class="row" data-label="항공">
+          <label class="rl" for="c-air">항공 (유류할증료·세금 포함)</label>
+          <select class="cur" aria-label="항공 통화">
+            <option value="KRW" selected>원</option><option value="USD">USD</option><option value="THB">THB</option><option value="JPY">JPY</option><option value="EUR">EUR</option>
+          </select>
+          <input class="amt" id="c-air" data-key="air" type="number" min="0" step="1000" value="1200000" inputmode="numeric" aria-label="항공 금액">
+          <span class="krw" data-out="air">0원</span>
+        </div>
+        <div class="row" data-label="숙소">
+          <label class="rl" for="c-stay">숙소 (전체 숙박일)</label>
+          <select class="cur" aria-label="숙소 통화">
+            <option value="KRW" selected>원</option><option value="USD">USD</option><option value="THB">THB</option><option value="JPY">JPY</option><option value="EUR">EUR</option>
+          </select>
+          <input class="amt" id="c-stay" data-key="stay" type="number" min="0" step="1000" value="564000" inputmode="numeric" aria-label="숙소 금액">
+          <span class="krw" data-out="stay">0원</span>
+        </div>
+        <div class="row" data-label="식비">
+          <label class="rl" for="c-food">식비</label>
+          <select class="cur" aria-label="식비 통화">
+            <option value="KRW" selected>원</option><option value="USD">USD</option><option value="THB">THB</option><option value="JPY">JPY</option><option value="EUR">EUR</option>
+          </select>
+          <input class="amt" id="c-food" data-key="food" type="number" min="0" step="1000" value="600000" inputmode="numeric" aria-label="식비 금액">
+          <span class="krw" data-out="food">0원</span>
+        </div>
+        <div class="row" data-label="현지교통">
+          <label class="rl" for="c-transport">현지교통</label>
+          <select class="cur" aria-label="현지교통 통화">
+            <option value="KRW" selected>원</option><option value="USD">USD</option><option value="THB">THB</option><option value="JPY">JPY</option><option value="EUR">EUR</option>
+          </select>
+          <input class="amt" id="c-transport" data-key="transport" type="number" min="0" step="1000" value="200000" inputmode="numeric" aria-label="현지교통 금액">
+          <span class="krw" data-out="transport">0원</span>
+        </div>
+        <div class="row" data-label="액티비티">
+          <label class="rl" for="c-tour">액티비티 (투어·입장료)</label>
+          <select class="cur" aria-label="액티비티 통화">
+            <option value="KRW" selected>원</option><option value="USD">USD</option><option value="THB">THB</option><option value="JPY">JPY</option><option value="EUR">EUR</option>
+          </select>
+          <input class="amt" id="c-tour" data-key="tour" type="number" min="0" step="1000" value="300000" inputmode="numeric" aria-label="액티비티 금액">
+          <span class="krw" data-out="tour">0원</span>
+        </div>
+        <div class="row" data-label="쇼핑·기타">
+          <label class="rl" for="c-etc">쇼핑·기타 (보험·유심·기념품)</label>
+          <select class="cur" aria-label="쇼핑·기타 통화">
+            <option value="KRW" selected>원</option><option value="USD">USD</option><option value="THB">THB</option><option value="JPY">JPY</option><option value="EUR">EUR</option>
+          </select>
+          <input class="amt" id="c-etc" data-key="etc" type="number" min="0" step="1000" value="200000" inputmode="numeric" aria-label="쇼핑·기타 금액">
+          <span class="krw" data-out="etc">0원</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">03</span> 합계</h2>
+      <div class="stats">
+        <div class="stat"><span>항목 합계</span><strong id="costSubtotal">0원</strong></div>
+        <div class="stat"><span id="bufferLabel">예비비</span><strong id="costBuffer">0원</strong></div>
+        <div class="stat big"><span>총액</span><strong id="costTotal">0원</strong></div>
+        <div class="stat big"><span>1인당</span><strong id="costPerPerson">0원</strong></div>
+      </div>
+      <ul class="bars" id="costBreakdown"></ul>
+      <p class="note">예비비는 항목 합계에 곱해 더합니다. 1인당은 총액을 인원으로 나눈 값이며, 실제 분담 비율(어른·아이)이 다르면 별도로 나눠야 합니다.</p>
+      <p class="note">예시 데이터(4인 가족 · 숙소 4박 기준): 항공 1,200,000원 · 숙소 564,000원(숙소 비교 탭 총액 최저 C) · 식비 600,000원 · 현지교통 200,000원 · 액티비티 300,000원 · 쇼핑·기타 200,000원 → 항목 합계 3,064,000원 · 예비비 10% 306,400원 · 총액 3,370,400원 · 1인(4인) 842,600원입니다.</p>
+    </div>
+  </section>
+
+  <!-- ================= 2. 숙소 ================= -->
+  <section class="panel" id="panel-stay" role="tabpanel" aria-labelledby="tab-stay" hidden>
+    <div class="card">
+      <h2><span class="num">01</span> 숙소 옵션 (최대 4곳)</h2>
+      <p class="hint">총액 = <strong>1박 요금 × 박수 + 세금·수수료 + 추가비(조식·인원 추가)</strong>. 판매처 결제 화면의 ‘세금·수수료 포함’ 최종 금액을 넣으면 비교가 가장 정확합니다. 조식 값은 추가비에 넣고, 포함 여부와 무료취소 기한은 조건으로 따로 적어 두세요.</p>
+      <div class="stay-grid" id="stayGrid">
+
+        <div class="stay" data-idx="1">
+          <div class="head"><span class="hd">옵션 1</span><span class="badge" id="s1-badge">입력 대기</span></div>
+          <div class="mini">
+            <div class="wide"><label class="f" for="s1-name">이름 (판매처·객실)</label><input type="text" id="s1-name" value="예시 A · 기본룸" maxlength="40"></div>
+            <div><label class="f" for="s1-nightly">1박 요금 (원)</label><input type="number" id="s1-nightly" value="140000" min="0" step="1000" inputmode="numeric"></div>
+            <div><label class="f" for="s1-nights">박수</label><input type="number" id="s1-nights" value="4" min="0" max="60" step="1" inputmode="numeric"></div>
+            <div><label class="f" for="s1-taxes">세금·수수료 (원)</label><input type="number" id="s1-taxes" value="40000" min="0" step="1000" inputmode="numeric"></div>
+            <div><label class="f" for="s1-extra">추가비 (조식·인원 추가)</label><input type="number" id="s1-extra" value="0" min="0" step="1000" inputmode="numeric"></div>
+            <div><label class="f" for="s1-breakfast">조식</label>
+              <select id="s1-breakfast"><option value="" selected>표기 없음</option><option value="불포함">불포함</option><option value="포함">포함</option><option value="부분">일부 포함</option></select>
+            </div>
+            <div><label class="f" for="s1-cancel">무료취소 기한</label><input type="date" id="s1-cancel" value="2027-06-30"></div>
+          </div>
+          <div class="out"><span>총액</span><strong id="s1-total">0원</strong></div>
+          <div class="avg" id="s1-avg">1박 평균 0원</div>
+        </div>
+
+        <div class="stay" data-idx="2">
+          <div class="head"><span class="hd">옵션 2</span><span class="badge" id="s2-badge">입력 대기</span></div>
+          <div class="mini">
+            <div class="wide"><label class="f" for="s2-name">이름 (판매처·객실)</label><input type="text" id="s2-name" value="예시 B · 조식 포함" maxlength="40"></div>
+            <div><label class="f" for="s2-nightly">1박 요금 (원)</label><input type="number" id="s2-nightly" value="132000" min="0" step="1000" inputmode="numeric"></div>
+            <div><label class="f" for="s2-nights">박수</label><input type="number" id="s2-nights" value="4" min="0" max="60" step="1" inputmode="numeric"></div>
+            <div><label class="f" for="s2-taxes">세금·수수료 (원)</label><input type="number" id="s2-taxes" value="58000" min="0" step="1000" inputmode="numeric"></div>
+            <div><label class="f" for="s2-extra">추가비 (조식·인원 추가)</label><input type="number" id="s2-extra" value="0" min="0" step="1000" inputmode="numeric"></div>
+            <div><label class="f" for="s2-breakfast">조식</label>
+              <select id="s2-breakfast"><option value="">표기 없음</option><option value="불포함">불포함</option><option value="포함" selected>포함</option><option value="부분">일부 포함</option></select>
+            </div>
+            <div><label class="f" for="s2-cancel">무료취소 기한</label><input type="date" id="s2-cancel" value="2027-06-25"></div>
+          </div>
+          <div class="out"><span>총액</span><strong id="s2-total">0원</strong></div>
+          <div class="avg" id="s2-avg">1박 평균 0원</div>
+        </div>
+
+        <div class="stay" data-idx="3">
+          <div class="head"><span class="hd">옵션 3</span><span class="badge" id="s3-badge">입력 대기</span></div>
+          <div class="mini">
+            <div class="wide"><label class="f" for="s3-name">이름 (판매처·객실)</label><input type="text" id="s3-name" value="예시 C · 4박 총액 최저" maxlength="40"></div>
+            <div><label class="f" for="s3-nightly">1박 요금 (원)</label><input type="number" id="s3-nightly" value="135000" min="0" step="1000" inputmode="numeric"></div>
+            <div><label class="f" for="s3-nights">박수</label><input type="number" id="s3-nights" value="4" min="0" max="60" step="1" inputmode="numeric"></div>
+            <div><label class="f" for="s3-taxes">세금·수수료 (원)</label><input type="number" id="s3-taxes" value="24000" min="0" step="1000" inputmode="numeric"></div>
+            <div><label class="f" for="s3-extra">추가비 (조식·인원 추가)</label><input type="number" id="s3-extra" value="0" min="0" step="1000" inputmode="numeric"></div>
+            <div><label class="f" for="s3-breakfast">조식</label>
+              <select id="s3-breakfast"><option value="">표기 없음</option><option value="불포함" selected>불포함</option><option value="포함">포함</option><option value="부분">일부 포함</option></select>
+            </div>
+            <div><label class="f" for="s3-cancel">무료취소 기한</label><input type="date" id="s3-cancel" value="2027-07-05"></div>
+          </div>
+          <div class="out"><span>총액</span><strong id="s3-total">0원</strong></div>
+          <div class="avg" id="s3-avg">1박 평균 0원</div>
+        </div>
+
+        <div class="stay" data-idx="4">
+          <div class="head"><span class="hd">옵션 4</span><span class="badge" id="s4-badge">입력 대기</span></div>
+          <div class="mini">
+            <div class="wide"><label class="f" for="s4-name">이름 (판매처·객실)</label><input type="text" id="s4-name" value="예시 D · 1박 최저 총액 최고" maxlength="40"></div>
+            <div><label class="f" for="s4-nightly">1박 요금 (원)</label><input type="number" id="s4-nightly" value="125000" min="0" step="1000" inputmode="numeric"></div>
+            <div><label class="f" for="s4-nights">박수</label><input type="number" id="s4-nights" value="4" min="0" max="60" step="1" inputmode="numeric"></div>
+            <div><label class="f" for="s4-taxes">세금·수수료 (원)</label><input type="number" id="s4-taxes" value="40000" min="0" step="1000" inputmode="numeric"></div>
+            <div><label class="f" for="s4-extra">추가비 (조식·인원 추가)</label><input type="number" id="s4-extra" value="80000" min="0" step="1000" inputmode="numeric"></div>
+            <div><label class="f" for="s4-breakfast">조식</label>
+              <select id="s4-breakfast"><option value="">표기 없음</option><option value="불포함" selected>불포함</option><option value="포함">포함</option><option value="부분">일부 포함</option></select>
+            </div>
+            <div><label class="f" for="s4-cancel">무료취소 기한</label><input type="date" id="s4-cancel" value="2027-06-20"></div>
+          </div>
+          <div class="out"><span>총액</span><strong id="s4-total">0원</strong></div>
+          <div class="avg" id="s4-avg">1박 평균 0원</div>
+        </div>
+
+      </div>
+      <p class="note"><strong>예시 데이터(4박 기준) —</strong> A 140,000×4+40,000 = 600,000원 · B 132,000×4+58,000 = 586,000원 · C 135,000×4+24,000 = 564,000원(총액 최저) · D 125,000×4+40,000+80,000 = 620,000원. <strong>D는 1박 요금 125,000원이 네 곳 중 가장 낮은데도</strong> 세금·수수료·추가비 때문에 총액은 가장 높습니다. 1박 가격만 보면 놓치는 이유입니다.</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">02</span> 비교 결과 (총액 오름차순)</h2>
+      <div class="tw">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">옵션</th>
+              <th scope="col">1박</th>
+              <th scope="col">박수</th>
+              <th scope="col">세금·수수료</th>
+              <th scope="col">추가비</th>
+              <th scope="col">총액</th>
+              <th scope="col">1박 평균</th>
+              <th scope="col">조식</th>
+              <th scope="col">무료취소</th>
+              <th scope="col">최저 대비</th>
+            </tr>
+          </thead>
+          <tbody id="stayTableBody">
+            <tr><td colspan="10" style="text-align:left;color:#6b7280">값을 입력하면 여기에 정렬됩니다.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="actions">
+        <button type="button" class="act" id="applyStay">총액 1위를 총비용의 ‘숙소’ 칸에 넣기</button>
+      </div>
+      <p class="status" id="stayStatus" role="status"></p>
+      <p class="note">‘최저’는 입력한 값 안에서의 총액 순서일 뿐입니다. 조식 포함 여부, 추가비(조식·인원 추가), 무료취소 기한이 다르면 같은 총액이라도 조건이 다릅니다. 표시 통화와 세금 포함 여부를 판매처마다 확인한 뒤 넣으세요. 이 도구는 어떤 금액의 절감도 보장하지 않습니다.</p>
+    </div>
+  </section>
+
+  <!-- ================= 3. 마일리지 ================= -->
+  <section class="panel" id="panel-mile" role="tabpanel" aria-labelledby="tab-mile" hidden>
+    <div class="card">
+      <h2><span class="num">01</span> 마일리지 1점 가치</h2>
+      <p class="hint">마일리지로 낼 때 실제로 아끼는 금액은 ‘현금가 전액’이 아니라 <strong>현금가 − 현금 부담금</strong>입니다. 유류할증료·세금·수수료는 마일리지로 내도 현금으로 나가기 때문입니다.</p>
+      <div class="formula">(현금가 − 현금 부담금) ÷ 필요 마일리지 = 1마일 가치(원)</div>
+      <div class="grid">
+        <div>
+          <label class="f" for="m-cash">현금가 (원)</label>
+          <input type="number" id="m-cash" value="420000" min="0" step="1000" inputmode="numeric">
+        </div>
+        <div>
+          <label class="f" for="m-fees">현금 부담금 (세금·유류할증료 등, 원)</label>
+          <input type="number" id="m-fees" value="85000" min="0" step="1000" inputmode="numeric">
+        </div>
+        <div>
+          <label class="f" for="m-miles">필요 마일리지</label>
+          <input type="number" id="m-miles" value="40000" min="0" step="500" inputmode="numeric">
+        </div>
+        <div>
+          <label class="f" for="m-bench">비교 기준선 (원/마일)</label>
+          <input type="number" id="m-bench" value="10" min="0" step="0.5" inputmode="decimal">
+        </div>
+      </div>
+      <p class="note">예시: (현금가 420,000 − 현금 부담금 85,000) ÷ 40,000마일 = 8.375원/점.</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">02</span> 결과</h2>
+      <div class="verdict">
+        <span class="v" id="m-value">0원</span>
+        <span class="badge" id="m-badge">기준선을 입력하세요</span>
+      </div>
+      <p class="formula" id="m-line">(0 − 0) ÷ 0 = —</p>
+      <div class="stats">
+        <div class="stat"><span>마일리지로 아끼는 금액</span><strong id="m-net">0원</strong></div>
+        <div class="stat"><span>마일리지 사용 시 현금 지출</span><strong id="m-payMiles">0원</strong></div>
+        <div class="stat"><span>현금 결제 시 지출</span><strong id="m-payCash">0원</strong></div>
+        <div class="stat"><span>기준선 금액</span><strong id="m-benchOut">0원</strong></div>
+      </div>
+      <p class="note">기준선은 ‘내가 1마일을 몇 원어치로 볼 것인가’를 직접 정하는 값입니다. 항공사·노선·좌석 등급·시기에 따라 실제 가치가 달라지므로, 정답이 아니라 비교용 잣대로 쓰세요. 이 계산은 투자·금융 조언이 아닙니다.</p>
+    </div>
+  </section>
+
+  <div class="actions">
+    <button type="button" class="act ghost" id="resetBtn">예시값으로 되돌리기</button>
+    <button type="button" class="act ghost" id="printBtn">인쇄 / PDF로 저장</button>
+  </div>
+
+  <footer>
+    <strong>이 도구에 대해</strong>
+    <ul>
+      <li>입력값은 브라우저 메모리에서만 계산됩니다. 서버 전송, 저장, 쿠키, 추적, 로그인이 없습니다. 새로고침하면 모두 사라집니다.</li>
+      <li>예시로 채워 둔 금액은 설명용 가상 데이터입니다. 실제 여행 조건으로 바꿔 쓰세요.</li>
+      <li>제휴 링크·광고·추적 스크립트는 넣지 않았습니다. (프로토타입)</li>
+      <li>표시 금액은 입력값 기준 계산 결과입니다. 실제 결제 금액·혜택·환불 조건은 판매처에서 확인해야 하며, 이 도구는 어떤 금액의 절감이나 최저가를 보장하지 않습니다.</li>
+      <li>마일리지 가치 계산은 참고용이며 투자·금융 조언이 아닙니다.</li>
+    </ul>
+  </footer>
+</div>
+
+<script>
+/* ============================================================
+   1) 계산 코어 — DOM을 건드리지 않는 순수 함수만 둡니다.
+      (검증 스크립트가 이 블록만 떼어내 실행합니다)
+   ============================================================ */
+/* CALC-CORE-START */
+var TravelCalc = (function () {
+  function n(v) {
+    if (v === null || v === undefined) return 0;
+    var s = String(v).replace(/[,\s₩원]/g, '');
+    if (s === '' || s === '-' || s === '.') return 0;
+    var x = parseFloat(s);
+    return isFinite(x) ? x : 0;
+  }
+
+  function krw(amount, currency, rates) {
+    var r = rates || {};
+    var a = n(amount);
+    if (currency === 'USD') return a * n(r.USD);
+    if (currency === 'THB') return a * n(r.THB);
+    if (currency === 'JPY') return a * n(r.JPY100) / 100;
+    if (currency === 'EUR') return a * n(r.EUR);
+    return a;
+  }
+
+  function costTotals(items, contingencyPct, people) {
+    var subtotal = 0;
+    var list = items || [];
+    for (var i = 0; i < list.length; i++) subtotal += n(list[i].krw);
+    var pct = n(contingencyPct);
+    if (pct < 0) pct = 0;
+    var buffer = subtotal * pct / 100;
+    var total = subtotal + buffer;
+    var p = n(people);
+    return {
+      subtotal: subtotal,
+      buffer: buffer,
+      total: total,
+      perPerson: p > 0 ? total / p : 0,
+      pct: pct
+    };
+  }
+
+  function stayTotal(o) {
+    var x = o || {};
+    return n(x.nightly) * n(x.nights) + n(x.taxes) + n(x.extra);
+  }
+
+  function stayPerNight(o) {
+    var nights = n((o || {}).nights);
+    return nights > 0 ? stayTotal(o) / nights : 0;
+  }
+
+  function stayRanking(options) {
+    var list = [];
+    var opts = options || [];
+    for (var i = 0; i < opts.length; i++) {
+      var o = opts[i] || {};
+      var total = stayTotal(o);
+      var name = (o.name || '').replace(/^\s+|\s+$/g, '');
+      if (total <= 0) continue;
+      list.push({
+        index: i,
+        name: name === '' ? ('옵션 ' + (i + 1)) : name,
+        nightly: n(o.nightly),
+        nights: n(o.nights),
+        taxes: n(o.taxes),
+        extra: n(o.extra),
+        breakfast: o.breakfast || '',
+        cancel: o.cancel || '',
+        total: total,
+        perNight: stayPerNight(o)
+      });
+    }
+    list.sort(function (a, b) { return a.total - b.total; });
+    var best = list.length ? list[0].total : 0;
+    for (var j = 0; j < list.length; j++) {
+      list[j].rank = j + 1;
+      list[j].diff = list[j].total - best;
+    }
+    return list;
+  }
+
+  function mileage(cash, fees, miles) {
+    var c = n(cash), f = n(fees), m = n(miles);
+    var net = c - f;
+    return {
+      cash: c,
+      fees: f,
+      miles: m,
+      net: net,
+      value: m > 0 ? net / m : null
+    };
+  }
+
+  function dayDiff(fromStr, toStr) {
+    if (!fromStr || !toStr) return null;
+    var a = String(fromStr).split('-'), b = String(toStr).split('-');
+    if (a.length !== 3 || b.length !== 3) return null;
+    var t1 = Date.UTC(Number(a[0]), Number(a[1]) - 1, Number(a[2]));
+    var t2 = Date.UTC(Number(b[0]), Number(b[1]) - 1, Number(b[2]));
+    if (!isFinite(t1) || !isFinite(t2)) return null;
+    return Math.round((t1 - t2) / 86400000);
+  }
+
+  function cancelState(cancelDate, todayStr) {
+    var d = dayDiff(cancelDate, todayStr);
+    if (d === null) return 'none';
+    if (d < 0) return 'past';
+    if (d <= 7) return 'soon';
+    return 'ok';
+  }
+
+  return {
+    num: n,
+    krw: krw,
+    costTotals: costTotals,
+    stayTotal: stayTotal,
+    stayPerNight: stayPerNight,
+    stayRanking: stayRanking,
+    mileage: mileage,
+    dayDiff: dayDiff,
+    cancelState: cancelState
+  };
+})();
+/* CALC-CORE-END */
+
+/* ============================================================
+   2) 화면 연결
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var nf = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 });
+  var nf3 = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 3 });
+
+  function $(id) { return document.getElementById(id); }
+  function won(x) { return nf.format(Math.round(TravelCalc.num(x))) + '원'; }
+  function won3(x) { return nf3.format(TravelCalc.num(x)) + '원'; }
+  function todayStr() {
+    var d = new Date();
+    var m = d.getMonth() + 1;
+    var day = d.getDate();
+    return d.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (day < 10 ? '0' + day : day);
+  }
+
+  /* ---------- 탭 ---------- */
+  function selectTab(name) {
+    var btns = document.querySelectorAll('.tab');
+    for (var i = 0; i < btns.length; i++) {
+      var on = btns[i].getAttribute('data-tab') === name;
+      btns[i].setAttribute('aria-selected', on ? 'true' : 'false');
+      btns[i].className = on ? 'tab is-active' : 'tab';
+    }
+    var panels = document.querySelectorAll('.panel');
+    for (var j = 0; j < panels.length; j++) {
+      panels[j].hidden = panels[j].id !== 'panel-' + name;
+    }
+  }
+  function bindTabs() {
+    var btns = document.querySelectorAll('.tab');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].addEventListener('click', function () {
+        selectTab(this.getAttribute('data-tab'));
+      });
+    }
+  }
+
+  /* ---------- 총비용 ---------- */
+  function rates() {
+    return {
+      USD: TravelCalc.num($('rateUSD').value),
+      THB: TravelCalc.num($('rateTHB').value),
+      JPY100: TravelCalc.num($('rateJPY').value),
+      EUR: TravelCalc.num($('rateEUR').value)
+    };
+  }
+
+  function readCostItems() {
+    var rows = document.querySelectorAll('#costRows .row');
+    var items = [];
+    for (var i = 0; i < rows.length; i++) {
+      var amt = rows[i].querySelector('.amt');
+      var cur = rows[i].querySelector('.cur');
+      items.push({
+        key: amt.getAttribute('data-key'),
+        label: rows[i].getAttribute('data-label'),
+        value: TravelCalc.krw(amt.value, cur.value, rates())
+      });
+    }
+    return items;
+  }
+
+  function renderCost() {
+    var items = readCostItems();
+    var res = TravelCalc.costTotals(items, $('buffer').value, $('people').value);
+
+    for (var i = 0; i < items.length; i++) {
+      var out = document.querySelector('[data-out="' + items[i].key + '"]');
+      if (out) out.textContent = won(items[i].value);
+    }
+
+    $('costSubtotal').textContent = won(res.subtotal);
+    $('bufferLabel').textContent = '예비비 ' + res.pct + '%';
+    $('costBuffer').textContent = won(res.buffer);
+    $('costTotal').textContent = won(res.total);
+    $('costPerPerson').textContent = won(res.perPerson);
+
+    var bars = $('costBreakdown');
+    while (bars.firstChild) bars.removeChild(bars.firstChild);
+    var max = 0;
+    for (var k = 0; k < items.length; k++) if (items[k].value > max) max = items[k].value;
+    for (var m = 0; m < items.length; m++) {
+      if (items[m].value <= 0) continue;
+      var li = document.createElement('li');
+      var bl = document.createElement('span');
+      bl.className = 'bl';
+      bl.textContent = items[m].label;
+      var bv = document.createElement('span');
+      bv.className = 'bv';
+      bv.textContent = won(items[m].value) + ' · ' + (res.subtotal > 0 ? Math.round(items[m].value / res.subtotal * 100) : 0) + '%';
+      var bar = document.createElement('span');
+      bar.className = 'bar';
+      var fill = document.createElement('i');
+      fill.style.width = (max > 0 ? Math.round(items[m].value / max * 100) : 0) + '%';
+      bar.appendChild(fill);
+      li.appendChild(bl);
+      li.appendChild(bv);
+      li.appendChild(bar);
+      bars.appendChild(li);
+    }
+  }
+
+  /* ---------- 숙소 ---------- */
+  var STAY_COUNT = 4;
+
+  function readStayOptions() {
+    var options = [];
+    for (var i = 1; i <= STAY_COUNT; i++) {
+      options.push({
+        name: $('s' + i + '-name').value,
+        nightly: $('s' + i + '-nightly').value,
+        nights: $('s' + i + '-nights').value,
+        taxes: $('s' + i + '-taxes').value,
+        extra: $('s' + i + '-extra').value,
+        breakfast: $('s' + i + '-breakfast').value,
+        cancel: $('s' + i + '-cancel').value
+      });
+    }
+    return options;
+  }
+
+  function stayBadge(el, text, cls) {
+    el.textContent = text;
+    el.className = 'badge' + (cls ? ' ' + cls : '');
+  }
+
+  function renderStay() {
+    var options = readStayOptions();
+    var today = todayStr();
+
+    for (var i = 0; i < options.length; i++) {
+      var o = options[i];
+      var total = TravelCalc.stayTotal(o);
+      $('s' + (i + 1) + '-total').textContent = won(total);
+      $('s' + (i + 1) + '-avg').textContent = '1박 평균 ' + won(TravelCalc.stayPerNight(o));
+    }
+
+    var list = TravelCalc.stayRanking(options);
+    var byIndex = {};
+    for (var j = 0; j < list.length; j++) byIndex[list[j].index] = list[j];
+    var minNightly = null;
+    for (var m0 = 0; m0 < list.length; m0++) {
+      if (list[m0].nightly > 0 && (minNightly === null || list[m0].nightly < minNightly)) minNightly = list[m0].nightly;
+    }
+    function isNightlyTrap(row) {
+      return list.length > 1 && row && row.nightly > 0 && row.nightly === minNightly && row.rank !== 1;
+    }
+
+    for (var b = 0; b < options.length; b++) {
+      var badge = $('s' + (b + 1) + '-badge');
+      var row = byIndex[b];
+      var st = TravelCalc.cancelState(options[b].cancel, today);
+      if (!row) {
+        stayBadge(badge, '입력 대기', '');
+      } else if (row.rank === 1 && list.length > 1) {
+        stayBadge(badge, '총액 최저', 'best');
+      } else if (st === 'past') {
+        stayBadge(badge, '취소기한 지남', 'warn');
+      } else if (isNightlyTrap(row)) {
+        stayBadge(badge, '1박 최저 · 총액 최고', 'warn');
+      } else {
+        stayBadge(badge, '총액 ' + row.rank + '위', '');
+      }
+    }
+
+    var tbody = $('stayTableBody');
+    while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+
+    if (!list.length) {
+      var tr0 = document.createElement('tr');
+      var td0 = document.createElement('td');
+      td0.colSpan = 10;
+      td0.style.color = '#6b7280';
+      td0.textContent = '값을 입력하면 여기에 정렬됩니다.';
+      tr0.appendChild(td0);
+      tbody.appendChild(tr0);
+      return list;
+    }
+
+    for (var r = 0; r < list.length; r++) {
+      var it = list[r];
+      var tr = document.createElement('tr');
+      if (it.rank === 1) tr.className = 'top';
+      else if (isNightlyTrap(it)) tr.className = 'trap';
+
+      var cells = [];
+      cells.push(it.rank + '. ' + it.name);
+      cells.push(won(it.nightly));
+      cells.push(String(it.nights));
+      cells.push(won(it.taxes));
+      cells.push(won(it.extra));
+      cells.push(won(it.total));
+      cells.push(won(it.perNight));
+      cells.push(it.breakfast ? it.breakfast : '—');
+
+      var cs = TravelCalc.cancelState(it.cancel, today);
+      var cancelText = it.cancel ? it.cancel : '—';
+      if (cs === 'past') cancelText += ' (지남)';
+      else if (cs === 'soon') cancelText += ' (임박)';
+      cells.push(cancelText);
+
+      var diffText;
+      if (list.length < 2) diffText = '—';
+      else if (it.diff === 0) diffText = '최저';
+      else diffText = '+' + won(it.diff);
+      cells.push(diffText);
+
+      for (var c = 0; c < cells.length; c++) {
+        var td = document.createElement('td');
+        td.textContent = cells[c];
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+    return list;
+  }
+
+  function applyStayToCost() {
+    var list = TravelCalc.stayRanking(readStayOptions());
+    var status = $('stayStatus');
+    if (!list.length) {
+      status.textContent = '숙소 옵션을 먼저 입력해 주세요.';
+      return;
+    }
+    var best = list[0];
+    var stayRow = $('c-stay');
+    stayRow.value = Math.round(best.total);
+    var sel = stayRow.parentNode.querySelector('.cur');
+    if (sel) sel.value = 'KRW';
+    renderCost();
+    status.textContent = '‘' + best.name + '’ 총액 ' + won(best.total) + '을 1번 탭 숙소 칸에 넣었습니다.';
+  }
+
+  /* ---------- 마일리지 ---------- */
+  function renderMile() {
+    var m = TravelCalc.mileage($('m-cash').value, $('m-fees').value, $('m-miles').value);
+    var bench = TravelCalc.num($('m-bench').value);
+    var badge = $('m-badge');
+
+    $('m-net').textContent = won(m.net);
+    $('m-payMiles').textContent = won(m.fees);
+    $('m-payCash').textContent = won(m.cash);
+    $('m-benchOut').textContent = won3(bench);
+
+    if (m.value === null) {
+      $('m-value').textContent = '—';
+      badge.textContent = '필요 마일리지를 입력하세요';
+      badge.className = 'badge';
+      $('m-line').textContent = '(' + nf.format(Math.round(m.cash)) + ' − ' + nf.format(Math.round(m.fees)) + ') ÷ 0 = —';
+      return;
+    }
+
+    if (m.net < 0) {
+      $('m-value').textContent = '입력 확인';
+      $('m-line').textContent = '(' + nf.format(Math.round(m.cash)) + ' − ' + nf.format(Math.round(m.fees)) + ') → 현금 부담금이 현금가보다 큽니다';
+      badge.textContent = '입력 확인 — 현금 부담금이 현금가보다 큽니다';
+      badge.className = 'badge warn';
+      return;
+    }
+
+    $('m-value').textContent = won3(m.value);
+    $('m-line').textContent = '(' + nf.format(Math.round(m.cash)) + ' − ' + nf.format(Math.round(m.fees)) + ') ÷ '
+      + nf.format(Math.round(m.miles)) + ' = ' + nf3.format(m.value) + '원';
+
+    if (bench <= 0) {
+      badge.textContent = '기준선을 입력하면 비교됩니다';
+      badge.className = 'badge';
+      return;
+    }
+    var gap = m.value - bench;
+    if (gap > 0) {
+      badge.textContent = '기준선 ' + nf3.format(bench) + '원보다 +' + nf3.format(gap) + '원 · 마일리지 사용 쪽이 유리';
+      badge.className = 'badge best';
+    } else if (gap < 0) {
+      badge.textContent = '기준선 ' + nf3.format(bench) + '원보다 −' + nf3.format(Math.abs(gap)) + '원 · 현금 결제 쪽이 유리';
+      badge.className = 'badge warn';
+    } else {
+      badge.textContent = '기준선과 같음 (' + nf3.format(bench) + '원)';
+      badge.className = 'badge';
+    }
+  }
+
+  /* ---------- 공통 ---------- */
+  function renderAll() {
+    renderCost();
+    renderStay();
+    renderMile();
+  }
+
+  var snapshot = [];
+  function takeSnapshot() {
+    snapshot = [];
+    var els = document.querySelectorAll('input, select');
+    for (var i = 0; i < els.length; i++) {
+      snapshot.push({ el: els[i], value: els[i].value });
+    }
+  }
+  function restoreSnapshot() {
+    for (var i = 0; i < snapshot.length; i++) snapshot[i].el.value = snapshot[i].value;
+    $('stayStatus').textContent = '';
+    renderAll();
+  }
+
+  function init() {
+    bindTabs();
+    takeSnapshot();
+
+    document.addEventListener('input', function (e) {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) renderAll();
+    });
+    document.addEventListener('change', function (e) {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) renderAll();
+    });
+
+    $('applyStay').addEventListener('click', applyStayToCost);
+    $('resetBtn').addEventListener('click', function () {
+      if (window.confirm('입력한 값을 예시값으로 되돌릴까요? 저장되지 않은 입력은 사라집니다.')) restoreSnapshot();
+    });
+    $('printBtn').addEventListener('click', function () { window.print(); });
+
+    renderAll();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
